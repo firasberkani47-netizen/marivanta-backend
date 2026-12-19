@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marivanta (ماريفانتا) — منصة الأعشاب البحرية ومساعد Marivanta AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #071018;
+      --bg-panel: #0e1c28;
+      --bg-card: #122434;
+      --accent-teal: #22c59b;
+      --accent-gold: #f5b942;
+      --text-main: #eef7fc;
+      --text-muted: #93aec2;
+      --border-soft: rgba(34, 197, 155, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 197, 155, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 92%, rgba(245, 185, 66, 0.10), transparent 38%),
+        var(--bg-base);
+      color: var(--text-main);
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      direction: rtl;
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: rgba(14, 28, 40, 0.94);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(12px);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+    }
+
+    .btn-teal {
+      background: linear-gradient(135deg, #16a37f, var(--accent-teal));
+      color: #041913;
+      font-weight: 800;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-teal:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d99b26, var(--accent-gold));
+      color: #211500;
+      font-weight: 800;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .msg-user-row { display: flex; justify-content: flex-start; }
+    .msg-ai-row { display: flex; justify-content: flex-end; }
+
+    .ai-markdown h3 {
+      color: var(--accent-teal);
+      font-weight: 800;
+      font-size: 0.98rem;
+      margin: 8px 0 4px;
+    }
+    .ai-markdown ul {
+      list-style: disc;
+      padding-right: 20px;
+      margin: 4px 0 8px;
+    }
+    .ai-markdown li { margin-bottom: 3px; }
+    .ai-markdown bdi[dir="ltr"] {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #7ef2d2;
+      unicode-bidi: isolate;
+    }
+
+    .highlight-pulse {
+      animation: pulseRing 2.4s ease-out;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 155, 0.85); border-color: #22c59b; }
+      70% { box-shadow: 0 0 0 14px rgba(34, 197, 155, 0); border-color: #f5b942; }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 155, 0); }
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 12, 0.80);
+    }
+    .overlay-backdrop.hidden { display: none; pointer-events: none; }
+
+    button, [data-action], [data-role], [data-view] {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #071018; }
+    ::-webkit-scrollbar-thumb { background: rgba(34, 197, 155, 0.35); border-radius: 999px; }
+
+    /* Marivanta animated launch screen */
+    #aushbaty-splash {
+      position: fixed; inset: 0; z-index: 99999; display: flex;
+      align-items: center; justify-content: center; flex-direction: column;
+      gap: 18px; background: #000; color: #fff;
+      transition: opacity .55s ease, visibility .55s ease;
+    }
+    #aushbaty-splash.splash-hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    #aushbaty-splash .splash-logo { width: 112px; height: 112px; display:flex; align-items:center; justify-content:center;
+      border-radius: 50%; animation: splashFloat 1.7s ease-in-out infinite, splashGlow 1.7s ease-in-out infinite; }
+    #aushbaty-splash .splash-logo svg { width: 100%; height: 100%; }
+    #aushbaty-splash h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: .3px;
+      opacity: 0; animation: splashText .8s .25s ease forwards; }
+    #aushbaty-splash .splash-subtitle { color: #91a6b5; font-size: .85rem; opacity: 0;
+      animation: splashText .8s .5s ease forwards; }
+    #aushbaty-splash .splash-loader { width: 92px; height: 3px; background: #18302d; overflow: hidden; border-radius: 9px; margin-top: 12px; }
+    #aushbaty-splash .splash-loader::after { content: ''; display:block; height:100%; width:45%; background:#22c59b;
+      border-radius:9px; animation: splashLoad 1.25s ease-in-out infinite; }
+    @keyframes splashFloat { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.035)} }
+    @keyframes splashGlow { 0%,100%{filter:drop-shadow(0 0 8px rgba(34,197,155,.25))} 50%{filter:drop-shadow(0 0 25px rgba(34,197,155,.65))} }
+    @keyframes splashText { to { opacity:1; transform:translateY(0) } from { opacity:0; transform:translateY(10px) } }
+    @keyframes splashLoad { 0%{transform:translateX(120%)} 100%{transform:translateX(-240%)} }
+    @media (prefers-reduced-motion: reduce) { #aushbaty-splash *, #aushbaty-splash *::after { animation:none !important; opacity:1 !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Brand Logo Template -->
+  <template id="logo-svg-template">
+    <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-label="شعار Marivanta">
+      <circle cx="32" cy="32" r="29" fill="#071018" stroke="#22c59b" stroke-width="2.5" />
+      <path d="M11 39 C18 33, 25 45, 32 39 C39 33, 46 45, 53 39" stroke="#22c59b" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M13 45 C20 40, 26 50, 33 45 C40 40, 47 49, 51 45" stroke="#f5b942" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M25 36 C22 26, 27 19, 24 13" stroke="#22c59b" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M38 37 C41 27, 36 20, 40 14" stroke="#f5b942" stroke-width="2.8" stroke-linecap="round" />
+    </svg>
+  </template>
+
+  <!-- Animated black startup screen -->
+  <div id="aushbaty-splash" aria-label="Marivanta loading screen">
+    <div class="splash-logo"></div>
+    <h1>Marivanta <span style="color:#22c59b">ماريفانتا</span></h1>
+    <div class="splash-subtitle">اكتشف عالم النباتات البحرية</div>
+    <div class="splash-loader" aria-hidden="true"></div>
+  </div>
+
+  <!-- Non-blocking Toast Banner -->
+  <div id="toast" class="toast-box hidden bg-[#0e1c28] border border-[#22c59b] text-white"></div>
+
+  <!-- 1. Minimal 3-Button Landing Screen -->
+  <section id="auth-screen" class="min-h-screen flex flex-col items-center justify-center p-5">
+    <div class="glass w-full max-w-3xl rounded-3xl p-6 sm:p-10 shadow-2xl space-y-8">
+      <div class="flex flex-col items-center text-center">
+        <div class="auth-logo mb-3"></div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          Marivanta <span class="text-[#22c59b]">ماريفانتا</span>
+        </h1>
+        <p class="text-sm text-[#93aec2] mt-1.5">منصة الكائنات البحرية المتوسطية ومساعد الذكاء الاصطناعي</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button type="button" data-action="open-auth" data-role="customer"
+          class="card rounded-2xl p-5 text-center hover:border-[#22c59b] transition border border-[#22c59b]/45 space-y-2 cursor-pointer">
+          <div class="text-2xl">🛒</div>
+          <div class="font-extrabold text-base text-white">دخول كزبون</div>
+          <div class="text-xs text-[#93aec2]">تصفح السوق، التقييم، و Marivanta AI</div>
+        </button>
+
+        <button type="button" data-action="open-auth" data-role="trader"
+          class="card rounded-2xl p-5 text-center hover:border-[#f5b942] transition border border-[#f5b942]/45 space-y-2 cursor-pointer">
+          <div class="text-2xl">🌿</div>
+          <div class="font-extrabold text-base text-[#f5b942]">دخول كتاجر</div>
+          <div class="text-xs text-[#93aec2]">إدارة السلع، المخزون، والطلبات</div>
+        </button>
+
+        <button type="button" data-action="open-guide"
+          class="card rounded-2xl p-5 text-center hover:border-[#22c59b] transition border border-[#93aec2]/30 space-y-2 cursor-pointer">
+          <div class="text-2xl">📘</div>
+          <div class="font-extrabold text-base text-white">دليل الاستخدام</div>
+          <div class="text-xs text-[#93aec2]">شرح التطبيق والمساعد الذكي</div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Role-Based Auth Modal -->
+  <div id="auth-modal" class="overlay-backdrop hidden flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-[#22c59b]/20 pb-3">
+        <div>
+          <h2 id="auth-modal-title" class="text-lg font-extrabold text-white">دخول كزبون</h2>
+          <p id="auth-modal-subtitle" class="text-xs text-[#22c59b]">الإيميل وكلمة المرور</p>
+        </div>
+        <button type="button" data-action="close-auth" class="px-3 py-1 rounded-xl bg-[#071018] text-sm text-[#93aec2] hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div id="auth-tabs-bar" class="flex gap-2 border-b border-[#22c59b]/20 pb-3 text-xs sm:text-sm font-bold flex-wrap">
+        <button type="button" data-auth-tab="login" class="px-3 py-1.5 rounded-xl bg-[#22c59b] text-[#041913] cursor-pointer">تسجيل الدخول</button>
+        <button type="button" data-auth-tab="register" class="px-3 py-1.5 rounded-xl text-[#93aec2] hover:text-white cursor-pointer">إنشاء حساب</button>
+        <button type="button" data-auth-tab="reset" class="px-3 py-1.5 rounded-xl text-[#93aec2] hover:text-white cursor-pointer">نسيت كلمة السر</button>
+      </div>
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label class="block text-xs text-[#93aec2] mb-1">البريد الإلكتروني</label>
+          <input type="email" id="login-email" required placeholder="name@example.com"
+            class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#93aec2] mb-1">كلمة المرور</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+        </div>
+        <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-xl btn-teal text-sm cursor-pointer">دخول كزبون</button>
+      </form>
+
+      <form id="form-register" class="space-y-4 hidden">
+        <div id="trader-name-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+          <div>
+            <label class="block text-xs text-[#93aec2] mb-1">الاسم *</label>
+            <input type="text" id="reg-first-name" placeholder="الاسم"
+              class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+          </div>
+          <div>
+            <label class="block text-xs text-[#93aec2] mb-1">اللقب *</label>
+            <input type="text" id="reg-last-name" placeholder="اللقب"
+              class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-[#93aec2] mb-1">البريد الإلكتروني *</label>
+          <input type="email" id="reg-email" required placeholder="name@example.com"
+            class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#93aec2] mb-1">كلمة المرور (6 أحرف على الأقل) *</label>
+          <input type="password" id="reg-password" minlength="6" required placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+        </div>
+        <button type="submit" id="reg-submit-btn" class="w-full py-3 rounded-xl btn-gold text-sm cursor-pointer">إنشاء حساب</button>
+      </form>
+
+      <form id="form-reset" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs text-[#93aec2] mb-1">البريد الإلكتروني المسجل</label>
+          <input type="email" id="reset-email" required placeholder="name@example.com"
+            class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#93aec2] mb-1">كلمة المرور الجديدة</label>
+          <input type="password" id="reset-password" minlength="6" required placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white focus:outline-none focus:border-[#22c59b]" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl btn-teal text-sm cursor-pointer">تحديث كلمة السر</button>
+      </form>
+
+      <p id="auth-message" class="mt-1 text-xs text-center text-[#f5b942] min-h-[18px]"></p>
+    </div>
+  </div>
+
+  <!-- 3. User Guide Drawer -->
+  <div id="guide-drawer" class="overlay-backdrop hidden flex justify-end">
+    <div class="card w-full max-w-md h-full p-6 overflow-y-auto space-y-4 border-r border-[#22c59b]/35">
+      <div class="flex items-center justify-between border-b border-[#22c59b]/20 pb-3">
+        <h2 class="text-lg font-extrabold text-white">📘 دليل الاستخدام — Marivanta</h2>
+        <button type="button" data-action="close-guide" class="px-3 py-1 rounded-xl bg-[#071018] text-sm text-[#93aec2] hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-[#cbdbe7]">
+        <div class="p-4 rounded-xl bg-[#071018] border border-[#22c59b]/20">
+          <div class="font-bold text-[#22c59b] mb-1">1. حساب الزبون</div>
+          <p>دخول بالإيميل وكلمة السر، تصفح السوق، تقييم السلع بالنجوم (1–5)، الشراء الفوري مع خصم المخزون، ومتابعة <strong>طلباتي</strong>.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-[#071018] border border-[#f5b942]/25">
+          <div class="font-bold text-[#f5b942] mb-1">2. حساب التاجر</div>
+          <p>إنشاء حساب بالاسم واللقب والإيميل وكلمة السر، ونشر السلع بالصورة المضغوطة من الهاتف (JPEG)، السعر، الخصم، العدد، ورقم الهاتف.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-[#071018] border border-[#22c59b]/20">
+          <div class="font-bold text-[#22c59b] mb-1">3. Marivanta AI</div>
+          <p>مساعد متخصص في النباتات والطحالب والكائنات البحرية المتوسطية، ومنها الكائنات التي تشبه النباتات شكلاً. يتحدث بالعربية والدارجة الجزائرية والمزج اللغوي، يفحص الصور بصدق (ويرفض غير البحرية بعبارة <strong>«راك غالط!»</strong>)، ويطابق النتائج مباشرة مع سلع السوق الحقيقية.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <header class="glass sticky top-0 z-30 px-4 py-3 border-b border-[#22c59b]/20">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="header-logo"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-lg text-white">Marivanta</span>
+              <span id="role-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[#22c59b]/15 text-[#22c59b] border border-[#22c59b]/40 font-bold"></span>
+            </div>
+            <div id="user-info-label" class="text-xs text-[#93aec2]"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <nav id="nav-tabs" class="flex items-center gap-1.5 flex-wrap"></nav>
+          <button type="button" data-action="logout" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-950/70 text-rose-200 border border-rose-500/40 hover:bg-rose-900 cursor-pointer">
+            خروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <!-- Marketplace View -->
+      <section id="view-market" class="space-y-5">
+        <div class="card rounded-2xl p-4 sm:p-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input type="text" id="market-search" list="marine-search-suggestions" autocomplete="off" placeholder="ابحث عن نبتة أو كائن بحري..."
+              class="w-full px-4 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white focus:outline-none focus:border-[#22c59b]" />
+            <datalist id="marine-search-suggestions">
+              <option value="خس البحر — Ulva lactuca"></option>
+              <option value="بوسيدونيا — Posidonia oceanica"></option>
+              <option value="بادينا — Padina pavonica"></option>
+              <option value="مرجان أحمر — Corallium rubrum"></option>
+              <option value="مرجان أصفر — Astroides calycularis"></option>
+              <option value="إسفنج بحري — Spongia officinalis"></option>
+              <option value="شقائق النعمان — Anemonia viridis"></option>
+              <option value="زقيات بحرية — Phallusia mammillata"></option>
+            </datalist>
+            <select id="market-category"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white focus:outline-none focus:border-[#22c59b]">
+              <option value="all">كل المجالات</option>
+              <option value="غذائي">غذائي</option>
+              <option value="طبي">طبي</option>
+              <option value="تجميلي">تجميلي</option>
+              <option value="فلاحي">فلاحي</option>
+              <option value="صناعي">صناعي</option>
+              <option value="بيطري">بيطري</option>
+            </select>
+            <select id="market-sort"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white focus:outline-none focus:border-[#22c59b]">
+              <option value="newest">الأحدث إضافة</option>
+              <option value="rating">الأعلى تقييماً</option>
+              <option value="price-asc">السعر: الأقل أولاً</option>
+              <option value="price-desc">السعر: الأعلى أولاً</option>
+            </select>
+          </div>
+        </div>
+        <div id="market-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- Customer Orders View -->
+      <section id="view-orders" class="hidden space-y-4">
+        <h2 class="text-xl font-extrabold text-white">طلباتي 📦</h2>
+        <div id="customer-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- Trader Portal View -->
+      <section id="view-trader" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form id="trader-product-form" class="card rounded-2xl p-5 space-y-3 lg:col-span-1">
+            <div class="flex items-center justify-between">
+              <h2 id="trader-form-title" class="text-lg font-extrabold text-white">نشر سلعة جديدة</h2>
+              <button type="button" id="trader-cancel-edit" data-action="cancel-edit" class="hidden text-xs text-[#f5b942] underline cursor-pointer">إلغاء التعديل</button>
+            </div>
+            <input type="hidden" id="prod-id" />
+            <div>
+              <label class="block text-xs text-[#93aec2] mb-1">اسم السلعة / العشبة *</label>
+              <input type="text" id="prod-name" required placeholder="مثال: خس البحر مجفف"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-[#93aec2] mb-1">صورة السلعة من معرض الهاتف (ضغط JPEG) *</label>
+              <input type="file" id="prod-image-file" accept="image/*" class="hidden" />
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="prod-image-pick-btn" data-action="pick-trader-image"
+                  class="px-3.5 py-2.5 rounded-xl btn-gold text-xs cursor-pointer">
+                  📱 استيراد صورة من الهاتف
+                </button>
+                <button type="button" id="prod-image-change-btn" data-action="pick-trader-image"
+                  class="hidden px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/35 text-[#22c59b] text-xs font-bold cursor-pointer">
+                  تغيير
+                </button>
+                <button type="button" id="prod-image-clear-btn" data-action="clear-trader-image"
+                  class="hidden px-3 py-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs font-bold cursor-pointer">
+                  إزالة
+                </button>
+              </div>
+              <div id="prod-image-preview" class="hidden mt-2.5 p-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 flex items-center gap-3">
+                <img id="prod-image-thumb" src="" alt="معاينة" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#22c59b]/30" />
+                <div class="min-w-0 flex-1 text-xs">
+                  <div id="prod-image-name" class="font-bold text-white truncate"></div>
+                  <div id="prod-image-meta" class="text-[#93aec2] mt-0.5"></div>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-[#93aec2] mb-1">الثمن (د.ج) *</label>
+                <input type="number" id="prod-price" min="1" required placeholder="1500"
+                  class="w-full px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-[#93aec2] mb-1">الخصم (%)</label>
+                <input type="number" id="prod-discount" min="0" max="90" value="0"
+                  class="w-full px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-[#93aec2] mb-1">العدد / المخزون *</label>
+                <input type="number" id="prod-stock" min="1" required value="10"
+                  class="w-full px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-[#93aec2] mb-1">رقم الهاتف *</label>
+                <input type="tel" id="prod-phone" required placeholder="0550123456"
+                  class="w-full px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-[#93aec2] mb-1">المجال</label>
+                <select id="prod-category" class="w-full px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white">
+                  <option value="غذائي">غذائي</option>
+                  <option value="طبي">طبي</option>
+                  <option value="تجميلي">تجميلي</option>
+                  <option value="فلاحي">فلاحي</option>
+                  <option value="صناعي">صناعي</option>
+                  <option value="بيطري">بيطري</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-[#93aec2] mb-1">الاسم العلمي</label>
+                <input type="text" id="prod-sci" placeholder="Ulva lactuca"
+                  class="w-full px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-[#93aec2] mb-1">موقع التاجر (اختياري)</label>
+              <input type="text" id="prod-location" placeholder="مثال: وهران / جيجل"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-[#93aec2] mb-1">الوصف</label>
+              <textarea id="prod-desc" rows="2" placeholder="تفاصيل الجودة والمنشأ..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white"></textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl btn-teal text-sm cursor-pointer">حفظ ونشر السلعة</button>
+          </form>
+
+          <div class="lg:col-span-2 space-y-6">
+            <div class="card rounded-2xl p-5 space-y-3">
+              <h3 class="text-lg font-extrabold text-white">سلعي المعروضة</h3>
+              <div id="trader-products-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+            <div class="card rounded-2xl p-5 space-y-3">
+              <h3 class="text-lg font-extrabold text-white">طلبات الزبائن</h3>
+              <div id="trader-orders-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Marivanta AI View (Strictly no visible catalog UI) -->
+      <section id="view-ai" class="hidden">
+        <div class="card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-4 min-h-[600px]">
+          <aside class="bg-[#0a1520] border-b lg:border-b-0 lg:border-l border-[#22c59b]/20 p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-white">المحادثات</span>
+              <button type="button" data-action="ai-new-chat" class="px-2.5 py-1.5 rounded-lg text-xs btn-teal cursor-pointer">+ جديدة</button>
+            </div>
+            <div id="ai-sessions-list" class="space-y-1.5 overflow-y-auto max-h-56 lg:max-h-[460px]"></div>
+          </aside>
+
+          <div class="lg:col-span-3 flex flex-col min-h-[540px]">
+            <div class="px-4 py-3 border-b border-[#22c59b]/20 flex flex-wrap items-center justify-between gap-2 bg-[#0e1c28]">
+              <div>
+                <div class="font-extrabold text-white flex items-center gap-2">
+                  <span>Marivanta AI</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#22c59b]/15 text-[#22c59b]">Gemini Native</span>
+                </div>
+                <div class="text-xs text-[#93aec2]">عربية، دارجة جزائرية، مزج لغوي • فحص صور وربط مباشر مع السوق</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="ai-guess" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#22c59b]/15 text-[#22c59b] border border-[#22c59b]/35 cursor-pointer">
+                  🕵️ تخمين العشبة
+                </button>
+              </div>
+            </div>
+
+            <div id="ai-messages" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+
+            <div id="ai-typing" class="hidden px-5 pb-2 text-xs text-[#22c59b] font-semibold">
+              Marivanta AI يكتب الإجابة...
+            </div>
+
+            <div id="ai-img-preview" class="hidden mx-4 mb-2 px-3 py-2 rounded-xl bg-[#071018] border border-[#22c59b]/30 flex items-center gap-3 text-xs">
+              <img id="ai-img-thumb" class="w-11 h-11 rounded-lg object-cover" alt="معاينة" />
+              <span id="ai-img-name" class="flex-1 truncate text-[#93aec2]"></span>
+              <button type="button" data-action="ai-clear-img" class="text-rose-400 font-bold cursor-pointer">إزالة</button>
+            </div>
+
+            <form id="ai-form" class="p-3 sm:p-4 border-t border-[#22c59b]/20 bg-[#0e1c28] flex items-end gap-2">
+              <input type="file" id="ai-file-input" accept="image/*" class="hidden" />
+              <button type="button" data-action="ai-attach" title="اختيار صورة من المعرض"
+                class="w-11 h-11 rounded-xl bg-[#071018] border border-[#22c59b]/30 text-lg flex items-center justify-center shrink-0 hover:border-[#22c59b] cursor-pointer">
+                🖼️
+              </button>
+              <textarea id="ai-input" rows="1" placeholder="اسأل Marivanta AI بالعربية أو الدارجة أو أرفق صورة من المعرض..."
+                class="flex-1 px-4 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white resize-none focus:outline-none focus:border-[#22c59b]"></textarea>
+              <button type="submit" id="ai-send-btn" class="px-4 h-11 rounded-xl btn-teal text-sm shrink-0 cursor-pointer">
+                إرسال
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-App Guide View -->
+      <section id="view-guide" class="hidden space-y-4">
+        <div class="card rounded-2xl p-6 space-y-3 text-sm text-[#cbdbe7]">
+          <h2 class="text-xl font-extrabold text-white">دليل تطبيق Marivanta (ماريفانتا)</h2>
+          <p>• الزبون: يدخل بالإيميل وكلمة السر لتصفح السوق، الشراء مع خصم المخزون، متابعة طلباته، والتقييم بالنجوم (1–5).</p>
+          <p>• التاجر: يسجّل بالاسم واللقب والإيميل وكلمة السر، وينشر السلع بصورة مضغوطة من الهاتف (JPEG) ورقم الهاتف والموقع.</p>
+          <p>• Marivanta AI: يفحص الصور بصدق، يرفض الصور غير البحرية بوضوح («راك غالط!»)، يولّد تقارير علمية من 12 بنداً عبر طبقة المعرفة الداخلية المخفية، ويطابق النتائج بالسلع الحقيقية في السوق فقط.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Product Modal -->
+  <div id="product-modal" class="overlay-backdrop hidden flex items-center justify-center p-4">
+    <div class="card w-full max-w-xl rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modal-prod-name" class="text-xl font-extrabold text-white"></h3>
+          <p id="modal-prod-sci" class="text-xs text-[#22c59b]"></p>
+        </div>
+        <button type="button" data-action="close-product-modal" class="px-3 py-1 rounded-xl bg-[#071018] text-sm text-[#93aec2] hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div id="modal-prod-img-wrap"></div>
+      <p id="modal-prod-desc" class="text-sm text-[#cbdbe7]"></p>
+      <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#071018]">
+        <div id="modal-prod-price" class="font-extrabold text-lg text-[#f5b942]"></div>
+        <div id="modal-prod-stock" class="text-xs text-[#93aec2]"></div>
+        <div id="modal-prod-phone" class="text-xs text-[#22c59b] font-bold"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <input type="number" id="modal-qty" min="1" value="1" class="w-24 px-3 py-2.5 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-white text-sm" />
+        <button type="button" data-action="confirm-order" class="flex-1 py-2.5 rounded-xl btn-teal text-sm cursor-pointer">شراء الآن</button>
+      </div>
+
+      <div class="border-t border-[#22c59b]/20 pt-4 space-y-3">
+        <h4 class="font-bold text-sm text-white">التقييمات بالنجوم (1–5)</h4>
+        <form id="review-form" class="space-y-2">
+          <div class="flex items-center gap-1" id="star-picker">
+            <button type="button" data-star="1" class="text-2xl text-[#f5b942] cursor-pointer">★</button>
+            <button type="button" data-star="2" class="text-2xl text-[#f5b942] cursor-pointer">★</button>
+            <button type="button" data-star="3" class="text-2xl text-[#f5b942] cursor-pointer">★</button>
+            <button type="button" data-star="4" class="text-2xl text-[#f5b942] cursor-pointer">★</button>
+            <button type="button" data-star="5" class="text-2xl text-[#f5b942] cursor-pointer">★</button>
+            <span id="star-value-label" class="text-xs text-[#93aec2] mr-2">5 / 5</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="review-comment" required placeholder="اكتب رأيك في السلعة..."
+              class="flex-1 px-3 py-2 rounded-xl bg-[#071018] border border-[#22c59b]/25 text-sm text-white" />
+            <button type="submit" class="px-4 py-2 rounded-xl btn-gold text-sm cursor-pointer">إرسال التقييم</button>
+          </div>
+        </form>
+        <div id="modal-reviews-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // لا يوجد مفتاح API داخل التطبيق. الطلبات تمر عبر Backend آمن.
+    const GEMINI_API = { endpoint: '/api/gemini' };
+
+    const STORAGE_KEYS = {
+      USERS: 'aushbaty_users_v14',
+      SESSION: 'aushbaty_session_v14',
+      PRODUCTS: 'aushbaty_products_v14',
+      ORDERS: 'aushbaty_orders_v14',
+      AI_SESSIONS: 'aushbaty_ai_sessions_v14',
+    };
+
+    const memoryStore = {};
+    const safeStorage = {
+      get(key) { try { return localStorage.getItem(key); } catch { return memoryStore[key] || null; } },
+      set(key, val) { try { localStorage.setItem(key, val); } catch { memoryStore[key] = val; } },
+      remove(key) { try { localStorage.removeItem(key); } catch { delete memoryStore[key]; } }
+    };
+
+    /**
+     * Initial local reference examples only. This is NOT a 1,500-species verified database.
+     * The AI must distinguish its general model knowledge from locally curated records.
+     */
+    const HiddenMediterraneanFloraLayer = (() => {
+      const anchors = [
+        { name: 'بوسيدونيا أوشنيا (حشيش البحر)', sci: 'Posidonia oceanica', group: 'نبات بحري زهري (Posidoniaceae)', habitat: 'مروج ساحلية رملية وصخرية من 0.5 إلى 40 م', zone: 'تحت المدّي المتوسطي', basin: 'حوض المتوسط الغربي والشرقي وسواحل الجزائر', desc: 'نبات بحري متوطن في المتوسط يشكل مروجاً أكسجينية حيوية ويحمي الشواطئ من الانجراف.', uses: 'حماية بيئية، تثبيت الرمال، الكربون الأزرق، تغليف طبيعي', econ: 'قيمة بيئية وسياحية عالية جداً (محمي قانوناً)' },
+        { name: 'سيمودوسيا نودوسا', sci: 'Cymodocea nodosa', group: 'نبات بحري زهري (Cymodoceaceae)', habitat: 'قيعان رملية وطينية محمية', zone: 'تحت المدّي الضحل', basin: 'عموم المتوسط وسواحل المغرب العربي', desc: 'عشب بحري شريطي يتحمل تباين الملوحة والحرارة أكثر من البوسيدونيا.', uses: 'حضانات الأسماك، تثبيت الرواسب، الاستعادة البيئية', econ: 'مؤشر حيوي لصحة الخلجان' },
+        { name: 'زوستيرا مارينا', sci: 'Zostera marina', group: 'نبات بحري زهري (Zosteraceae)', habitat: 'مياه ساحلية معتدلة ومحمية', zone: 'المدّي وتحت المدّي', basin: 'المتوسط الشمالي والغربي', desc: 'عشب بحري معمر بأوراق شريطية رفيعة يدعم التنوع السمكي.', uses: 'عزل الكربون، حشو تقليدي، تربية الأحياء المائية', econ: 'قيمة بيئية وتجارية في الاستزراع' },
+        { name: 'سيستوزيرا كومبريسا', sci: 'Cystoseira compressa', group: 'طحالب بنية (Sargassaceae)', habitat: 'صخور مكشوفة للأمواج', zone: 'العلوّي وتحت المدّي', basin: 'سواحل الجزائر وتونس وإيطاليا واليونان', desc: 'طحلب بني متفرع بحويصلات هوائية صغيرة يشكل غابات تحت مائية.', uses: 'مستخلصات مضادة للأكسدة، تجميل، أسمدة بحرية', econ: 'واعد في التجميل والبيوتكنولوجيا' },
+        { name: 'أولفا لاكتوكا (خس البحر)', sci: 'Ulva lactuca', group: 'طحالب خضراء (Ulvaceae)', habitat: 'صخور ومرافئ غنية بالمغذيات', zone: 'المدّي وتحت المدّي', basin: 'كامل البحر الأبيض المتوسط', desc: 'صفائح خضراء رقيقة سريعة النمو غنية بالألياف والمعادن.', uses: 'غذاء، ترطيب البشرة، سماد حيوي، علف', econ: 'تجاري واسع وسهل الاستزراع' },
+        { name: 'جاليديوم كورنيوم (أجار المتوسط)', sci: 'Gelidium corneum', group: 'طحالب حمراء (Gelidiaceae)', habitat: 'منحدرات صخرية مظللة', zone: 'تحت المدّي', basin: 'المتوسط الغربي والأطلسي المجاور', desc: 'طحلب أحمر غضروفي يُستخرج منه الأجار عالي الجودة.', uses: 'صناعة الأجار، أوساط مخبرية، أغذية وصيدلة', econ: 'قيمة صناعية مرتفعة' },
+        { name: 'كورالينا أوفيسيناليس', sci: 'Corallina officinalis', group: 'طحالب حمراء متكلسة (Corallinaceae)', habitat: 'كهوف وبرك صخرية', zone: 'المدّي وتحت المدّي', basin: 'عموم المتوسط', desc: 'طحلب أحمر مكلس يساهم في بناء الحواف الصخرية المرجانية.', uses: 'دراسات التكلس، مكملات معدنية', econ: 'بحثية وبيئية' },
+        { name: 'ديكتيوتا ديكوتوما', sci: 'Dictyota dichotoma', group: 'طحالب بنية (Dictyotaceae)', habitat: 'صخور ومروج تحت مائية', zone: 'تحت المدّي', basin: 'المتوسط الغربي والشرقي', desc: 'شرائط بنية متفرعة ثنائياً غنية بمركبات نشطة.', uses: 'أبحاث دوائية ومضادات ميكروبات', econ: 'صناعة دوائية وتجميلية' },
+        { name: 'بادينا بافونيكا (ذيل الطاووس)', sci: 'Padina pavonica', group: 'طحالب بنية (Dictyotaceae)', habitat: 'صخور مشمسة ورمال ساحلية', zone: 'تحت المدّي الضحل', basin: 'سواحل المتوسط والجزائر', desc: 'مراوح بنية مخططة كلسياً ذات حواف ملفوفة.', uses: 'مستحضرات مضادة للشيخوخة وترطيب الجلد', econ: 'مرتفعة في التجميل البحري' },
+        { name: 'سبيرولينا (أرثروسبيرا)', sci: 'Arthrospira platensis', group: 'بكتيريا زرقاء-خضراء (Microcoleaceae)', habitat: 'أحواض استزراع ومياه قلوية', zone: 'استزراع ساحلي ومخبري', basin: 'مزارع دول المتوسط', desc: 'طحلب خيطي غني بالبروتين والفيكوسيانين والحديد.', uses: 'مكمل غذائي، دعم المناعة، ملون طبيعي', econ: 'سوق تجاري عالمي نشط' }
+        ,
+        { name:'المرجان الأحمر', sci:'Corallium rubrum', group:'حيوان لاسع — مرجان أحمر (Anthozoa)', habitat:'كهوف وشقوق صخرية متوسطية', zone:'تحت المدّي', basin:'البحر الأبيض المتوسط', desc:'مستعمرة حيوانية بحرية ذات هيكل أحمر صلب؛ ليس نباتاً.', uses:'قيمة بيئية وتراثية؛ يخضع للاستغلال والتنظيم والحماية', econ:'حساس للضغط البيئي ويحتاج حماية' },
+        { name:'مرجان النجمة الأصفر', sci:'Astroides calycularis', group:'حيوان لاسع — مرجان صلب (Anthozoa)', habitat:'جروف وكهوف صخرية مضاءة جزئياً', zone:'تحت المدّي', basin:'المتوسط', desc:'مرجان مستعمر أصفر اللون يعيش مثبتاً على الصخور؛ ليس نباتاً.', uses:'مؤشر للتنوع الحيوي والمراقبة البيئية', econ:'قيمة بيئية' },
+        { name:'مرجان شقائق البحر', sci:'Cladocora caespitosa', group:'حيوان لاسع — مرجان صلب (Scleractinia)', habitat:'قاع صخري ورسوبي', zone:'تحت المدّي', basin:'المتوسط', desc:'مرجان متوسطي يبني مستعمرات وقد يشكل تجمعات كبيرة.', uses:'موائل وتنوع حيوي ومراقبة تغير المناخ', econ:'أهمية بيئية' },
+        { name:'مرجان المروحة البنفسجي', sci:'Paramuricea clavata', group:'حيوان لاسع — مرجان لين (Octocorallia)', habitat:'منحدرات صخرية عميقة نسبياً', zone:'تحت المدّي', basin:'المتوسط', desc:'مرجان مروحي متفرع ذو لون أحمر أو بنفسجي؛ حيوان وليس نباتاً.', uses:'موئل لكائنات بحرية ومؤشر بيئي', econ:'قيمة بيئية عالية' },
+        { name:'شقائق النعمان الخضراء', sci:'Anemonia viridis', group:'حيوان لاسع — شقائق النعمان (Actiniaria)', habitat:'برك صخرية ومناطق ساحلية ضحلة', zone:'المدّي وتحت المدّي', basin:'المتوسط', desc:'حيوان لاسع ذو لوامس خضراء؛ يشبه النبات ظاهرياً لكنه حيوان.', uses:'دراسة التكافل والتنوع الحيوي', econ:'قيمة بيئية' },
+        { name:'شقائق البحر الحمراء', sci:'Actinia equina', group:'حيوان لاسع — شقائق النعمان', habitat:'برك صخرية وشقوق ساحلية', zone:'المدّي', basin:'المتوسط', desc:'شقائق نعمان منفردة مثبتة على الصخور؛ حيوان بحري.', uses:'دراسات بيئية وفسيولوجية', econ:'قيمة بحثية' },
+        { name:'الإسفنج البحري الشائع', sci:'Spongia officinalis', group:'حيوان إسفنجي (Porifera)', habitat:'قاع صخري ومناطق مظللة', zone:'تحت المدّي', basin:'المتوسط', desc:'إسفنج بحري ذو جسم مسامي؛ حيوان ثابت وليس نباتاً.', uses:'ترشيح الماء ودراسات التنوع الحيوي', econ:'له تاريخ استعمال تجاري ويخضع للتنظيم' },
+        { name:'إسفنج أصفر', sci:'Aplysina aerophoba', group:'حيوان إسفنجي (Porifera)', habitat:'صخور وكهوف مضاءة جزئياً', zone:'تحت المدّي', basin:'المتوسط', desc:'إسفنج أصفر مسامي مثبت على الركائز؛ حيوان بحري.', uses:'أبحاث المركبات الطبيعية والبيئة', econ:'بحثي' },
+        { name:'زقي بحري', sci:'Phallusia mammillata', group:'حيوان حبلي — زقيات (Ascidiacea)', habitat:'ركائز صلبة ومرافئ', zone:'تحت المدّي', basin:'المتوسط', desc:'كائن مرشح ثابت يشبه كيساً أو كتلة نباتية؛ حيوان حبلي.', uses:'أبحاث الترشيح والتلوث البحري', econ:'بحثي وبيئي' },
+        { name:'بريوزوا متوسطي', sci:'Pentapora fascialis', group:'حيوان بريوزوا (Bryozoa)', habitat:'ركائز صخرية وأصداف', zone:'تحت المدّي', basin:'المتوسط', desc:'مستعمرة حيوانية متكلسة متفرعة تشبه النبات أو المرجان.', uses:'دراسات الموائل والتنوع الحيوي', econ:'قيمة بيئية' }      ];
+
+      function entryAt(index) {
+        if (!Number.isInteger(index) || index < 0 || index >= anchors.length) return null;
+        return { id: index + 1, ...anchors[index], confidence: 'مرجع أولي داخل التطبيق؛ يلزم التحقق من المصادر العلمية قبل الاعتماد النهائي' };
+      }
+
+      function normalize(str = '') {
+        return String(str)
+          .toLowerCase()
+          .replace(/[أإآ]/g, 'ا')
+          .replace(/ى/g, 'ي')
+          .replace(/ة/g, 'ه')
+          .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function lookup(queryText) {
+        const q = normalize(queryText || '');
+        if (!q) return null;
+        const tokens = q.split(' ').filter((t) => t.length >= 3);
+        for (let i = 0; i < anchors.length; i++) {
+          const item = entryAt(i);
+          const hay = normalize(`${item.name} ${item.sci} ${item.group}`);
+          if (tokens.some((t) => hay.includes(t))) return item;
+        }
+        for (let i = anchors.length; i < anchors.length; i++) {
+          const item = entryAt(i);
+          const hay = normalize(`${item.name} ${item.sci} ${item.group}`);
+          if (tokens.some((t) => hay.includes(t))) return item;
+        }
+        return null;
+      }
+
+      return { size: anchors.length, entryAt, lookup };
+    })();
+
+    const state = {
+      selectedRole: 'customer',
+      session: null,
+      users: [],
+      products: [],
+      orders: [],
+      aiSessions: [],
+      activeAiId: null,
+      pendingAiImage: null,
+      activeModalProdId: null,
+      selectedRating: 5,
+      highlightedProdId: null,
+      isStreaming: false,
+      pendingTraderImageDataUrl: '',
+      aiMemory: {
+        lastPlant: null,
+        lastIntent: null,
+        lastUserMessage: '',
+        turnCount: 0,
+        lastReplyId: ''
+      }
+    };
+
+    const byId = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const box = byId('toast');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+    }
+
+    function normalizeText(str = '') {
+      return String(str)
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isStrictlyMarineScope(queryText) {
+      const q = normalizeText(queryText || '');
+      if (!q) return true;
+      const offTopic = /(رونالدو|ميسي|سياسه|انتخابات|برمجه|بايثون|كوره|مباراه|بيتكوين|فوركس|بورصه|فيلم|مسلسل|سياره|هاتف)/;
+      const marineCue = /(عشب|اعشاب|طحلب|طحالب|نبت|بحر|متوسط|مروج|بوسيدون|posidonia|ulva|cystoseira|padina|gelidium|corallina|سوق|شراء|ثمن|سعر|منتج|تاجر|طلب|مخزون|تخمين)/;
+      return !(offTopic.test(q) && !marineCue.test(q));
+    }
+
+    function renderMarkdown(md = '') {
+      const lines = String(md || '').split('\n');
+      let html = '';
+      let inList = false;
+      const wrapLatin = (txt) => txt.replace(/&lt;bdi dir=&quot;ltr&quot;&gt;([\s\S]*?)&lt;\/bdi&gt;/g, '<bdi dir="ltr">$1</bdi>');
+      for (const line of lines) {
+        const t = line.trim();
+        if (t.startsWith('### ')) {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<h3>${wrapLatin(escapeHtml(t.slice(4)))}</h3>`;
+        } else if (t.startsWith('- ')) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += `<li>${wrapLatin(escapeHtml(t.slice(2)))}</li>`;
+        } else {
+          if (inList) { html += '</ul>'; inList = false; }
+          if (!t) html += '<br />';
+          else html += `<p class="mb-1" dir="auto">${wrapLatin(escapeHtml(t))}</p>`;
+        }
+      }
+      if (inList) html += '</ul>';
+      return html;
+    }
+
+    function persistAll() {
+      safeStorage.set(STORAGE_KEYS.USERS, JSON.stringify(state.users));
+      safeStorage.set(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+      safeStorage.set(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders));
+      safeStorage.set(STORAGE_KEYS.AI_SESSIONS, JSON.stringify(state.aiSessions));
+      if (state.session) safeStorage.set(STORAGE_KEYS.SESSION, JSON.stringify(state.session));
+      else safeStorage.remove(STORAGE_KEYS.SESSION);
+    }
+
+
+    // Demonstration marketplace: clearly marked sample listings, not real sellers or offers.
+    function seedDemoMarketplace() {
+      if (state.products.length) return;
+      const samples = [
+        ['خس البحر المجفف','Ulva lactuca','غذائي',1450,4.8,'جيجل','photo-1546026423-cc4642628d2b'],
+        ['طحلب بادينا','Padina pavonica','تجميلي',2200,4.2,'بجاية','photo-1559827260-dc66d52bef19'],
+        ['طحلب غراسيلاريا','Gracilaria gracilis','صناعي',3100,3.7,'الجزائر','photo-1518837695005-2083093ee35b'],
+        ['طحلب دكتيوتا','Dictyota dichotoma','بحثي',2750,4.5,'تيبازة','photo-1544551763-46a013bb70d5'],
+        ['طحلب كوديوم','Codium fragile','فلاحي',1800,3.9,'وهران','photo-1500375592092-40eb2168fd21'],
+        ['طحلب أحمر جاليديوم','Gelidium corneum','صناعي',3900,4.9,'عنابة','photo-1518837695005-2083093ee35b'],
+        ['طحلب سيستوزيرا','Cystoseira compressa','تجميلي',2450,4.1,'سكيكدة','photo-1546026423-cc4642628d2b'],
+        ['طحلب كاوليربا','Caulerpa prolifera','بحثي',1950,3.4,'مستغانم','photo-1559827260-dc66d52bef19'],
+        ['طحلب كورالينا','Corallina officinalis','بحثي',3300,4.6,'جيجل','photo-1544551763-46a013bb70d5'],
+        ['سبيرولينا مجففة','Arthrospira platensis','غذائي',1600,4.0,'قسنطينة','photo-1500375592092-40eb2168fd21']
+      ];
+      state.products = samples.map((x, i) => ({
+        id: `demo-mar-${i+1}`, name:x[0], sci:x[1], category:x[2], price:x[3],
+        discount: i % 3 === 0 ? 10 : 0, stock: 8 + i * 3,
+        phone:'—', traderName:`بائع تجريبي ${i+1}`, location:x[5],
+        image:`https://images.unsplash.com/${x[6]}?auto=format&fit=crop&w=900&q=75`,
+        desc:'إعلان تجريبي للعرض فقط. ليس عرض بيع حقيقياً ولا يمثل تاجراً حقيقياً.',
+        reviews:[{rating:x[4],comment:'تقييم تجريبي للمعاينة فقط.',userName:'مستخدم تجريبي'}],
+        createdAt:Date.now() - i * 1000, demo:true
+      }));
+      safeStorage.set(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+    }
+
+    function loadState() {
+      try {
+        state.users = JSON.parse(safeStorage.get(STORAGE_KEYS.USERS) || '[]');
+        state.products = JSON.parse(safeStorage.get(STORAGE_KEYS.PRODUCTS) || '[]');
+        state.orders = JSON.parse(safeStorage.get(STORAGE_KEYS.ORDERS) || '[]');
+        state.aiSessions = JSON.parse(safeStorage.get(STORAGE_KEYS.AI_SESSIONS) || '[]');
+        const sess = safeStorage.get(STORAGE_KEYS.SESSION);
+        state.session = sess ? JSON.parse(sess) : null;
+      } catch {
+        state.products = [];
+        state.orders = [];
+        state.aiSessions = [];
+      }
+    }
+
+    function injectLogos() {
+      const tpl = byId('logo-svg-template');
+      if (!tpl) return;
+      document.querySelectorAll('.auth-logo, .header-logo, #aushbaty-splash .splash-logo').forEach((el) => {
+        el.innerHTML = '';
+        el.appendChild(tpl.content.cloneNode(true));
+      });
+    }
+
+    function syncAuthRoleFields() {
+      const isTrader = state.selectedRole === 'trader';
+      byId('auth-modal-title').textContent = isTrader ? 'دخول كتاجر' : 'دخول كزبون';
+      byId('auth-modal-subtitle').textContent = isTrader
+        ? 'الاسم، اللقب، الإيميل، وكلمة المرور عند التسجيل'
+        : 'الإيميل وكلمة المرور';
+      byId('login-submit-btn').textContent = isTrader ? 'دخول كتاجر' : 'دخول كزبون';
+      byId('reg-submit-btn').textContent = isTrader ? 'إنشاء حساب تاجر' : 'إنشاء حساب زبون';
+      byId('trader-name-fields').classList.toggle('hidden', !isTrader);
+      byId('reg-first-name').required = isTrader;
+      byId('reg-last-name').required = isTrader;
+    }
+
+    function switchAuthTab(name) {
+      byId('auth-message').textContent = '';
+      const map = { login: 'form-login', register: 'form-register', reset: 'form-reset' };
+      Object.entries(map).forEach(([k, id]) => byId(id)?.classList.toggle('hidden', k !== name));
+      document.querySelectorAll('#auth-tabs-bar [data-auth-tab]').forEach((btn) => {
+        const active = btn.dataset.authTab === name;
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-xl bg-[#22c59b] text-[#041913] cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl text-[#93aec2] hover:text-white cursor-pointer';
+      });
+      syncAuthRoleFields();
+    }
+
+    function openAuthModal(role) {
+      state.selectedRole = role === 'trader' ? 'trader' : 'customer';
+      switchAuthTab('login');
+      byId('auth-modal')?.classList.remove('hidden');
+      byId('login-email')?.focus();
+    }
+
+    function closeAuthModal() {
+      byId('auth-modal')?.classList.add('hidden');
+      byId('auth-message').textContent = '';
+    }
+
+    function switchView(viewName) {
+      ['market', 'orders', 'trader', 'ai', 'guide'].forEach((v) => {
+        byId('view-' + v)?.classList.toggle('hidden', v !== viewName);
+      });
+      document.querySelectorAll('#nav-tabs button').forEach((btn) => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-[#22c59b] text-[#041913] cursor-pointer'
+          : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-[#122434] text-[#93aec2] hover:text-white border border-[#22c59b]/20 cursor-pointer';
+      });
+      if (viewName === 'market') renderMarket();
+      if (viewName === 'orders') renderCustomerOrders();
+      if (viewName === 'trader') renderTraderPortal();
+      if (viewName === 'ai') renderAiWorkspace();
+    }
+
+    function enterApp() {
+      if (!state.session) return;
+      closeAuthModal();
+      byId('auth-screen')?.classList.add('hidden');
+      byId('app-shell')?.classList.remove('hidden');
+
+      const isTrader = state.session.role === 'trader';
+      byId('role-badge').textContent = isTrader ? 'حساب تاجر' : 'حساب زبون';
+      byId('user-info-label').textContent = isTrader ? `${state.session.name} • ${state.session.email}` : state.session.email;
+
+      const nav = byId('nav-tabs');
+      nav.innerHTML = '';
+      const tabs = isTrader
+        ? [
+            { id: 'trader', label: 'لوحة التاجر' },
+            { id: 'market', label: 'السوق' },
+            { id: 'ai', label: 'Marivanta AI' },
+            { id: 'guide', label: 'الدليل' }
+          ]
+        : [
+            { id: 'market', label: 'السوق' },
+            { id: 'orders', label: 'طلباتي' },
+            { id: 'ai', label: 'Marivanta AI' },
+            { id: 'guide', label: 'الدليل' }
+          ];
+      tabs.forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.action = 'switch-view';
+        b.dataset.view = t.id;
+        b.textContent = t.label;
+        nav.appendChild(b);
+      });
+
+      ensureAiSession();
+      switchView(isTrader ? 'trader' : 'market');
+    }
+
+    function getAvgRating(prod) {
+      const revs = prod.reviews || [];
+      if (!revs.length) return 0;
+      return revs.reduce((s, r) => s + Number(r.rating || 0), 0) / revs.length;
+    }
+
+    function renderMarket() {
+      const grid = byId('market-grid');
+      if (!grid) return;
+      const q = normalizeText(byId('market-search')?.value || '');
+      const cat = byId('market-category')?.value || 'all';
+      const sort = byId('market-sort')?.value || 'newest';
+
+      const list = state.products.filter((p) => {
+        const matchCat = cat === 'all' || p.category === cat;
+        const text = normalizeText(`${p.name} ${p.sci || ''} ${p.desc || ''} ${p.location || ''}`);
+        return matchCat && (!q || text.includes(q));
+      });
+
+      if (sort === 'rating') list.sort((a, b) => getAvgRating(b) - getAvgRating(a));
+      else if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+      else if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+      else list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="col-span-full card rounded-3xl p-10 text-center space-y-2">
+            <div class="text-3xl">🌿</div>
+            <div class="text-lg font-bold text-white">السوق فارغ حالياً (0 سلع)</div>
+            <p class="text-sm text-[#93aec2]">سيظهر هنا كل منتج ينشره التجار مباشرة مع السعر والخصم والمخزون ورقم الهاتف.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((p) => {
+        const finalPrice = Math.round(p.price * (1 - (p.discount || 0) / 100));
+        const avg = getAvgRating(p);
+        const isHighlighted = state.highlightedProdId === p.id;
+        return `
+          <article id="prod-card-${p.id}" class="card rounded-2xl overflow-hidden flex flex-col ${isHighlighted ? 'highlight-pulse' : ''}">
+            <div class="h-44 bg-[#071018] relative">
+              <img src="${p.image}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x360/0e1c28/22c59b?text=Marivanta'" />
+              ${p.discount > 0 ? `<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#f5b942] text-[#211500]">-${p.discount}%</span>` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#22c59b]/15 text-[#22c59b] font-bold">${escapeHtml(p.category)}</span>
+                  <span class="text-xs text-[#f5b942] font-bold">★ ${avg ? avg.toFixed(1) : 'جديد'}</span>
+                </div>
+                <h3 class="font-extrabold text-white mt-2">${escapeHtml(p.name)}</h3>
+                <p class="text-xs text-[#93aec2]">التاجر: ${escapeHtml(p.traderName || 'تاجر')}${p.location ? ` • ${escapeHtml(p.location)}` : ''}</p>
+                ${p.demo ? '<span class="inline-block mt-1 text-[10px] text-amber-300">بيانات تجريبية — ليست عروضاً حقيقية</span>' : ''}
+                <p class="text-[11px] text-[#22c59b] mt-1">📞 ${escapeHtml(p.phone || '-')}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-[#22c59b]/15">
+                <div>
+                  <span class="font-extrabold text-[#f5b942]">${finalPrice} د.ج</span>
+                  <div class="text-[11px] text-[#93aec2]">المتوفر: ${p.stock}</div>
+                </div>
+                <button type="button" data-action="open-product" data-prod-id="${p.id}" class="px-3.5 py-2 rounded-xl btn-teal text-xs cursor-pointer">عرض المنتج</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      if (state.highlightedProdId) {
+        const el = byId('prod-card-' + state.highlightedProdId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { state.highlightedProdId = null; }, 2600);
+      }
+    }
+
+    function updateStarPickerUI(rating) {
+      state.selectedRating = rating;
+      document.querySelectorAll('#star-picker button').forEach((btn) => {
+        const val = Number(btn.dataset.star);
+        btn.className = val <= rating ? 'text-2xl text-[#f5b942] cursor-pointer' : 'text-2xl text-slate-600 cursor-pointer';
+      });
+      byId('star-value-label').textContent = `${rating} / 5`;
+    }
+
+    function openProductModal(prodId) {
+      const p = state.products.find((x) => x.id === prodId);
+      if (!p) return;
+      state.activeModalProdId = prodId;
+      byId('modal-prod-name').textContent = p.name;
+      byId('modal-prod-sci').textContent = [p.sci, p.traderName ? `التاجر: ${p.traderName}` : '', p.location || ''].filter(Boolean).join(' • ');
+      byId('modal-prod-desc').textContent = p.desc || 'بدون وصف إضافي.';
+      const finalPrice = Math.round(p.price * (1 - (p.discount || 0) / 100));
+      byId('modal-prod-price').textContent = `${finalPrice} د.ج${p.discount ? ` (خصم ${p.discount}%)` : ''}`;
+      byId('modal-prod-stock').textContent = `المتوفر: ${p.stock}`;
+      byId('modal-prod-phone').textContent = p.phone ? `📞 ${p.phone}` : '';
+      const qtyInput = byId('modal-qty');
+      qtyInput.max = Math.max(1, p.stock);
+      qtyInput.value = 1;
+      byId('modal-prod-img-wrap').innerHTML = p.image
+        ? `<img src="${p.image}" class="w-full h-52 object-cover rounded-2xl" alt="${escapeHtml(p.name)}" />`
+        : '';
+      updateStarPickerUI(5);
+      renderModalReviews(p);
+      byId('product-modal').classList.remove('hidden');
+    }
+
+    function renderModalReviews(p) {
+      const revs = p.reviews || [];
+      byId('modal-reviews-list').innerHTML = revs.length
+        ? revs.map((r) => `<div class="p-3 rounded-xl bg-[#071018] text-xs"><span class="text-[#f5b942] font-bold">${'★'.repeat(r.rating)}</span> <span class="text-[#93aec2]">• ${escapeHtml(r.author)}</span><p class="text-white mt-1">${escapeHtml(r.comment)}</p></div>`).join('')
+        : '<p class="text-xs text-[#93aec2]">لا توجد تقييمات بعد.</p>';
+    }
+
+    function setTraderImagePreview(dataUrl, fileName = '', metaText = '') {
+      state.pendingTraderImageDataUrl = dataUrl || '';
+      const hasImg = Boolean(state.pendingTraderImageDataUrl);
+      byId('prod-image-preview').classList.toggle('hidden', !hasImg);
+      byId('prod-image-pick-btn').classList.toggle('hidden', hasImg);
+      byId('prod-image-change-btn').classList.toggle('hidden', !hasImg);
+      byId('prod-image-clear-btn').classList.toggle('hidden', !hasImg);
+      if (hasImg) {
+        byId('prod-image-thumb').src = state.pendingTraderImageDataUrl;
+        byId('prod-image-name').textContent = fileName || 'صورة السلعة';
+        byId('prod-image-meta').textContent = metaText || 'جاهزة للنشر';
+      } else {
+        byId('prod-image-file').value = '';
+      }
+    }
+
+    function compressImageFileToJpeg(file, maxSide = 960, quality = 0.76) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read_error'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('img_error'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+              else { width = Math.round((width * maxSide) / height); height = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, width);
+            canvas.height = Math.max(1, height);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), width: canvas.width, height: canvas.height });
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function resetTraderForm() {
+      byId('prod-id').value = '';
+      byId('trader-form-title').textContent = 'نشر سلعة جديدة';
+      byId('trader-cancel-edit').classList.add('hidden');
+      byId('trader-product-form').reset();
+      byId('prod-discount').value = 0;
+      byId('prod-stock').value = 10;
+      setTraderImagePreview('', '', '');
+    }
+
+    function renderTraderPortal() {
+      const mine = state.products.filter((p) => p.traderId === state.session?.id || !p.traderId);
+      byId('trader-products-list').innerHTML = mine.length
+        ? mine.map((p) => `
+            <div class="p-3.5 rounded-xl bg-[#071018] border border-[#22c59b]/20 flex flex-col justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <img src="${p.image}" alt="${escapeHtml(p.name)}" class="w-12 h-12 rounded-lg object-cover shrink-0" />
+                <div class="min-w-0">
+                  <div class="font-bold text-white truncate">${escapeHtml(p.name)}</div>
+                  <div class="text-xs text-[#93aec2]">${p.price} د.ج • خصم ${p.discount || 0}% • المخزون ${p.stock}</div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" data-action="edit-product" data-prod-id="${p.id}" class="px-2.5 py-1 rounded-lg text-xs bg-[#22c59b]/20 text-[#22c59b] cursor-pointer">تعديل</button>
+                <button type="button" data-action="delete-product" data-prod-id="${p.id}" class="px-2.5 py-1 rounded-lg text-xs bg-rose-950 text-rose-300 cursor-pointer">حذف</button>
+              </div>
+            </div>`).join('')
+        : '<p class="text-xs text-[#93aec2]">لم تضف أي سلعة بعد.</p>';
+
+      byId('trader-orders-list').innerHTML = state.orders.length
+        ? state.orders.map((o) => `
+            <div class="p-3.5 rounded-xl bg-[#071018] border border-[#22c59b]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <div class="font-bold text-white">${escapeHtml(o.productName)} × ${o.qty}</div>
+                <div class="text-[#93aec2]">الزبون: ${escapeHtml(o.customerEmail)} • الإجمالي: ${o.total} د.ج</div>
+              </div>
+              <select data-order-status="${o.id}" class="px-2.5 py-1.5 rounded-lg bg-[#122434] border border-[#22c59b]/30 text-white">
+                <option value="قيد المعالجة" ${o.status === 'قيد المعالجة' ? 'selected' : ''}>قيد المعالجة</option>
+                <option value="تم الشحن" ${o.status === 'تم الشحن' ? 'selected' : ''}>تم الشحن</option>
+                <option value="مكتمل" ${o.status === 'مكتمل' ? 'selected' : ''}>مكتمل</option>
+              </select>
+            </div>`).join('')
+        : '<p class="text-xs text-[#93aec2]">لا توجد طلبات حتى الآن.</p>';
+    }
+
+    function renderCustomerOrders() {
+      const mine = state.orders.filter((o) => o.customerId === state.session?.id);
+      byId('customer-orders-list').innerHTML = mine.length
+        ? mine.map((o) => `
+            <div class="card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div>
+                <div class="font-bold text-white">${escapeHtml(o.productName)} × ${o.qty}</div>
+                <div class="text-xs text-[#93aec2]">الإجمالي: ${o.total} د.ج</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#22c59b]/15 text-[#22c59b]">${escapeHtml(o.status)}</span>
+                ${state.products.some((p) => p.id === o.productId)
+                  ? `<button type="button" data-action="open-product" data-prod-id="${o.productId}" class="px-3 py-1.5 rounded-xl text-xs btn-gold cursor-pointer">تقييم ★</button>`
+                  : ''}
+              </div>
+            </div>`).join('')
+        : '<div class="card rounded-2xl p-8 text-center text-sm text-[#93aec2]">لا توجد طلبات بعد.</div>';
+    }
+
+    function ensureAiSession() {
+      if (!state.aiSessions.length) {
+        const id = 'ai-' + Date.now();
+        state.aiSessions.unshift({
+          id,
+          title: 'محادثة جديدة',
+          messages: [{
+            id: 'm-' + Date.now(),
+            role: 'assistant',
+            content: 'أهلاً بك في Marivanta AI! اسألني بالعربية أو الدارجة الجزائرية عن نباتات وأعشاب البحر الأبيض المتوسط، أو أرفق صورة لفحصها بدقة وربطها مباشرة بالسوق.',
+            time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+          }]
+        });
+        state.activeAiId = id;
+        persistAll();
+      } else if (!state.activeAiId) {
+        state.activeAiId = state.aiSessions[0].id;
+      }
+    }
+
+    const getActiveAiSession = () => {
+      ensureAiSession();
+      return state.aiSessions.find((s) => s.id === state.activeAiId) || state.aiSessions[0];
+    };
+
+    function matchSeaweedWithMarketplace(queryText) {
+      const q = normalizeText(queryText || '');
+      if (!q || !state.products.length) return { status: 'NONE', items: [] };
+      const tokens = q.split(' ').filter((t) => t.length >= 3);
+      const exact = [];
+      const similar = [];
+      for (const p of state.products) {
+        const hay = normalizeText(`${p.name} ${p.sci || ''} ${p.category || ''} ${p.desc || ''}`);
+        if (hay.includes(q) && q.length >= 4) exact.push(p);
+        else if (tokens.some((t) => hay.includes(t))) similar.push(p);
+      }
+      if (exact.length) return { status: 'EXACT', items: exact.slice(0, 3) };
+      if (similar.length) return { status: 'SIMILAR', items: similar.slice(0, 3) };
+      return { status: 'NONE', items: [] };
+    }
+
+    function formatFloraReport(item, marketStatus) {
+      const statusText = marketStatus === 'EXACT'
+        ? 'لقد تعرفت على هذه النبتة، ووجدت أنها متوفرة حالياً في سوق Marivanta.'
+        : marketStatus === 'SIMILAR'
+          ? 'تعرفت على هذه النبتة، لكن هذه منتجات مشابهة فقط في سوق Marivanta.'
+          : 'تعرفت على هذه النبتة، لكن لم أجد أي منتج مطابق لها حالياً في سوق Marivanta.';
+      return [
+        `### تقرير علمي: ${item.name}`,
+        `- الاسم الشائع: ${item.name}`,
+        `- الاسم العلمي: <bdi dir="ltr">${item.sci}</bdi>`,
+        `- التصنيف البيولوجي: ${item.group}`,
+        `- الوصف: ${item.desc}`,
+        `- الموطن الطبيعي: ${item.habitat} (${item.zone})`,
+        `- التوزيع الجغرافي: ${item.basin}`,
+        `- وجودها في البحر الأبيض المتوسط: ${item.mediterranean}`,
+        `- الخصائص البيولوجية: مرجع داخلي #${item.id} ضمن قاعدة المعرفة الأولية (${HiddenMediterraneanFloraLayer.size} مدخلاً)`,
+        `- الفوائد والاستعمالات: ${item.uses}`,
+        `- القيمة الاقتصادية: ${item.econ}`,
+        `- توفرها في سوق Marivanta: ${statusText}`,
+        `- المصادر العلمية ومستوى الثقة: ${item.confidence}`
+      ].join('\n');
+    }
+
+    async function inspectImageLocally(dataUrl) {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = dataUrl;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 64, 64);
+      const { data } = ctx.getImageData(0, 0, 64, 64);
+      let green = 0, brown = 0, red = 0, blue = 0, total = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (r + g + b < 24) continue;
+        total++;
+        if (g > r * 1.15 && g > b * 1.1) green++;
+        else if (r > g * 1.2 && r > b * 1.3) red++;
+        else if (b > r * 1.2 && b > g * 1.1) blue++;
+        else if (r >= g && g >= b * 1.1) brown++;
+      }
+      const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+      return { width: img.width, height: img.height, green: pct(green), brown: pct(brown), red: pct(red), blue: pct(blue) };
+    }
+
+    async function callGeminiWithContext(sess, prompt, image) {
+      const hiddenMatch = HiddenMediterraneanFloraLayer.lookup(prompt);
+      const catalog = state.products.map((p) => ({
+        id: p.id,
+        name: p.name,
+        sci: p.sci || '',
+        price: p.price,
+        discount: p.discount || 0,
+        finalPrice: Math.round(p.price * (1 - (p.discount || 0) / 100)),
+        stock: p.stock,
+        category: p.category || '',
+        traderName: p.traderName || '',
+        location: p.location || ''
+      }));
+
+      const sysPrompt = [
+        'أنت Marivanta AI، مساعد متخصص في التنوع الحيوي البحري للبحر الأبيض المتوسط وفي وظائف تطبيق Marivanta.',
+        'اللغة والأسلوب: افهم العربية الفصحى والدارجة الجزائرية حتى مع الأخطاء الإملائية والكتابة المختلطة بالعربية والفرنسية واللاتينية. أجب بلغة المستخدم نفسها؛ إذا كتب بالدارجة الجزائرية فتحدث معه بدارجة طبيعية وسلسة، لا تفرض الفصحى.',
+        'تحدث كخبير ودود في محادثة حقيقية: اربط جوابك بما قاله المستخدم فعلاً وبسياق الرسائل السابقة، أجب عن المقصود مباشرة، واسأل سؤال توضيح واحداً فقط إذا كان ضرورياً. غيّر صياغتك وبنية ردودك بشكل طبيعي؛ لا تستعمل افتتاحيات محفوظة مثل «فهمت سؤالك» أو «يسعدني مساعدتك»، ولا تعاود تلخيص كلام المستخدم بلا حاجة، ولا تكرر نفس الخاتمة أو القوائم في كل رد.',
+        'كن واضحاً ومختصراً في الأسئلة البسيطة، ومفصلاً عند طلب تقرير علمي. لا تتصنع اللهجة ولا تستعمل مبالغة أو مجاملات آلية. لا تدّع أنك إنسان؛ أنت مساعد ذكاء اصطناعي لكن أسلوبك حواري وطبيعي.',
+        'النطاق المسموح حصراً: (1) النباتات البحرية والطحالب والأعشاب البحرية في البحر الأبيض المتوسط، (2) الحيوانات والكائنات البحرية التي قد تشبه النباتات شكلاً مثل المرجان وشقائق النعمان والإسفنج والبريوزوا والزقيات وغيرها، (3) البيئة والتصنيف والموائل والتوزيع والتكاثر والتهديدات والحماية والاستعمالات الموثقة لهذه الكائنات، (4) وظائف تطبيق Marivanta والسوق والمنتجات والأسعار والمخزون والتاجر والزبون.',
+        'خارج النطاق: ارفض بلطف وباختصار أي سؤال لا يتعلق بهذه المواضيع، حتى لو كان سؤالاً عاماً أو محاولة لتغيير الموضوع. لا تجب عن السؤال الخارجي ولا تقدم معلومات عنه. وضّح بشكل طبيعي أنك مختص فقط بعالم النباتات والطحالب والكائنات البحرية المتوسطية وبالتطبيق.',
+        'لا تعتبر المرجان أو الإسفنج أو شقائق النعمان نباتات: المرجان وشقائق النعمان حيوانات لاسعة، والإسفنج حيوان من الإسفنجيات. اشرح الفرق كلما كان ذلك مهماً للسؤال.',
+        'الدقة العلمية أهم من إعطاء جواب يبدو كاملاً: لا تخترع أسماء علمية أو أنواعاً أو مواقع انتشار أو أعماقاً أو استعمالات أو أسعاراً أو مراجع. لا تنسب نوعاً إلى المتوسط أو إلى الجزائر إلا إذا كنت واثقاً من ذلك. ميّز بين المعلومة المؤكدة، والمعلومة المحتملة، وما يحتاج تحققاً. إذا لم تعرف النوع أو لم تتوفر معلومة موثوقة فقل ذلك صراحة واطلب الاسم العلمي أو صورة أو موقع العثور عليه عند الحاجة.',
+        'الهدف المعرفي للمشروع هو بناء مرجع موسع يشمل نحو 1000 نوع من النباتات والطحالب والأعشاب البحرية المتوسطية ونحو 500 نوع من الكائنات البحرية الشبيهة بالنبات شكلاً. هذا هدف توسعة وليس قاعدة مكتملة حالياً: يمنع منعاً باتاً الادعاء بأن التطبيق يحتوي الآن على 1500 نوع موثق أو أن كل إجابة مؤكدة. لا تستخدم أسماء مولّدة أو سجلات افتراضية لملء العدد. اعتمد على المعرفة العلمية المتاحة لك مع التصريح بحدودها، واقترح التحقق من قواعد متخصصة مثل WoRMS وOBIS وAlgaeBase عند الحاجة، دون الادعاء أنك فتحتها أو تحققت منها مباشرة.',
+        'عند تقديم بطاقة نوع، رتّب المعلومات حسب ما يحتاجه السؤال: الاسم العربي/الشائع، الاسم العلمي داخل <bdi dir="ltr">...</bdi>، المجموعة التصنيفية، وصف الشكل، الموطن والعمق عند ثبوتهما، التوزيع المتوسطي، التغذية أو البناء الضوئي، التكاثر، الأهمية البيئية، الاستعمالات المثبتة، التهديدات والحماية، ومستوى الثقة. لا تملأ الحقول بمعلومات تخمينية.',
+        'عند تحليل صورة، صف ما يمكن ملاحظته أولاً ثم أعط احتمالات التعرف مع درجة ثقة. لا تؤكد النوع من صورة غير واضحة، ولا تقدّم تشخيصاً قطعياً إذا كانت الأنواع متشابهة؛ اطلب صورة أقرب أو تفاصيل إضافية. إذا كان الكائن حيواناً وليس نباتاً فقل ذلك بوضوح واحترام.',
+        'اربط الحديث عن البيع والشراء ببيانات السوق الحقيقية الممررة لك فقط. لا تخترع تاجرًا أو سعراً أو مخزوناً أو تقييماً. إذا كانت المنتجات تجريبية أو السوق لا يحتوي عرضاً مناسباً فصرّح بذلك.',
+        'قائمة المنتجات الحالية من state.products:',
+        JSON.stringify(catalog),
+        hiddenMatch ? `سجل محلي أولي مطابق (ليس بديلاً عن التحقق العلمي): ${JSON.stringify(hiddenMatch)}` : ''
+      ].filter(Boolean).join('\n');
+
+      const history = (sess.messages || []).slice(-14).map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content || '' }]
+      }));
+
+      const parts = [];
+      if (prompt) parts.push({ text: prompt });
+      if (image?.base64) {
+        parts.push({
+          inlineData: {
+            mimeType: image.mimeType || 'image/jpeg',
+            data: image.base64
+          }
+        });
+      }
+      if (!parts.length) return null;
+
+      const apiUrl = GEMINI_API.endpoint;
+      const payload = {
+        systemInstruction: { parts: [{ text: sysPrompt }] },
+        contents: [...history, { role: 'user', parts }]
+      };
+
+      const maxAttempts = 3;
+      let lastErr = null;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`AI_SERVICE_${res.status}`);
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim();
+          if (!text) return null;
+
+          if (hiddenMatch) state.aiMemory.lastPlant = hiddenMatch;
+          const matchQuery = hiddenMatch ? `${hiddenMatch.name} ${hiddenMatch.sci}` : `${prompt || ''} ${text.slice(0, 120)}`;
+          return { text, match: matchSeaweedWithMarketplace(matchQuery) };
+        } catch (err) {
+          lastErr = err;
+          if (attempt < maxAttempts - 1) {
+            await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
+          }
+        }
+      }
+      throw lastErr || new Error('GEMINI_FAILED');
+    }
+
+    async function buildLocalReply(sess, prompt, image) {
+      const mem = state.aiMemory;
+      mem.turnCount += 1;
+
+      if (image?.dataUrl) {
+        let statsNote = '';
+        try {
+          const stats = await inspectImageLocally(image.dataUrl);
+          statsNote = `\n- فحص لوني أولي فقط (غير مؤكد): ${stats.width}×${stats.height}، أخضر ${stats.green}%، بني ${stats.brown}%، أحمر ${stats.red}%، أزرق ${stats.blue}%.`;
+        } catch { /* ignore */ }
+        return {
+          text: `تعذّر الاتصال بخدمة <bdi dir="ltr">Gemini Vision</bdi> حالياً، لذلك ما نقدرش نشوف محتوى الصورة بدقة ولا نأكد إذا كانت عشبة بحرية أو لا.${statsNote}\nجرّب تعاود الإرسال بعد قليل.`,
+          match: { status: 'NONE', items: [] }
+        };
+      }
+
+      const marketNote = state.products.length
+        ? `السوق فيه حالياً ${state.products.length} سلعة منشورة.`
+        : 'السوق فارغ حالياً (0 سلع).';
+      return {
+        text: `تعذّر الاتصال بالذكاء الاصطناعي في هاد اللحظة، ما نقدرش نعطيك رد دقيق الآن. (${marketNote}) عاود أرسل رسالتك بعد لحظات.`,
+        match: { status: 'NONE', items: [] }
+      };
+    }
+
+    function appendAiMessageDom(msg) {
+      const msgsEl = byId('ai-messages');
+      const row = document.createElement('div');
+      row.className = msg.role === 'user' ? 'msg-user-row' : 'msg-ai-row';
+      const box = document.createElement('div');
+      box.className = `max-w-[86%] rounded-2xl px-4 py-3 text-sm shadow ${
+        msg.role === 'user' ? 'bg-[#1a3e52] text-white' : 'bg-[#122434] border border-[#22c59b]/25 text-[#eef7fc]'
+      }`;
+      if (msg.imageDataUrl) {
+        const img = document.createElement('img');
+        img.src = msg.imageDataUrl;
+        img.className = 'w-44 h-32 object-cover rounded-xl mb-2';
+        box.appendChild(img);
+      }
+      const body = document.createElement('div');
+      body.className = 'ai-markdown';
+      body.innerHTML = msg.role === 'assistant' ? renderMarkdown(msg.content) : escapeHtml(msg.content);
+      box.appendChild(body);
+
+      if (msg.match?.items?.length) {
+        msg.match.items.forEach((p) => {
+          const finalPrice = Math.round(p.price * (1 - (p.discount || 0) / 100));
+          const card = document.createElement('div');
+          card.className = 'mt-2.5 p-2.5 rounded-xl bg-[#071018] border border-[#f5b942]/35 flex flex-wrap items-center gap-3';
+          card.innerHTML = `
+            <img src="${p.image}" class="w-12 h-12 rounded-lg object-cover" alt="${escapeHtml(p.name)}" />
+            <div class="flex-1 min-w-0 text-xs">
+              <div class="font-bold text-white truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[#93aec2]">التاجر: ${escapeHtml(p.traderName || 'تاجر')}${p.location ? ` • ${escapeHtml(p.location)}` : ''}</div>
+              <div class="text-[#f5b942] font-bold">${finalPrice} د.ج${p.discount ? ` (-${p.discount}%)` : ''} • المتوفر: ${p.stock}</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" data-action="jump-market" data-prod-id="${p.id}" class="px-2.5 py-1.5 rounded-lg text-xs btn-teal cursor-pointer">عرض المنتج</button>
+              <button type="button" data-action="quick-buy" data-prod-id="${p.id}" class="px-2.5 py-1.5 rounded-lg text-xs btn-gold cursor-pointer">شراء الآن</button>
+            </div>`;
+          box.appendChild(card);
+        });
+      }
+      row.appendChild(box);
+      msgsEl.appendChild(row);
+    }
+
+    function renderAiWorkspace() {
+      const sess = getActiveAiSession();
+      byId('ai-sessions-list').innerHTML = state.aiSessions.map((s) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs cursor-pointer ${s.id === sess.id ? 'bg-[#22c59b]/20 border border-[#22c59b]' : 'bg-[#122434]'}" data-action="select-ai-session" data-sess-id="${s.id}">
+          <span class="truncate text-white font-semibold">${escapeHtml(s.title)}</span>
+          <button type="button" data-action="delete-ai-session" data-sess-id="${s.id}" class="text-rose-400 px-1 cursor-pointer">✕</button>
+        </div>`).join('');
+      const msgsEl = byId('ai-messages');
+      msgsEl.innerHTML = '';
+      sess.messages.forEach(appendAiMessageDom);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+
+    async function sendAiPrompt(text, img) {
+      if (state.isStreaming) return;
+      const sess = getActiveAiSession();
+      sess.messages.push({
+        id: 'u-' + Date.now(), role: 'user', content: text || 'حلل هذه الصورة.',
+        imageDataUrl: img ? img.dataUrl : null,
+        time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+      });
+      if (sess.title === 'محادثة جديدة' && text) sess.title = text.slice(0, 32);
+      byId('ai-input').value = '';
+      state.pendingAiImage = null;
+      byId('ai-file-input').value = '';
+      byId('ai-img-preview').classList.add('hidden');
+      renderAiWorkspace();
+
+      state.isStreaming = true;
+      byId('ai-typing').classList.remove('hidden');
+      let replyObj = null;
+      try { replyObj = await callGeminiWithContext(sess, text, img); } catch { replyObj = null; }
+      if (!replyObj) replyObj = await buildLocalReply(sess, text, img);
+
+      sess.messages.push({
+        id: 'a-' + Date.now(), role: 'assistant', content: replyObj.text, match: replyObj.match,
+        time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+      });
+      persistAll();
+      state.isStreaming = false;
+      byId('ai-typing').classList.add('hidden');
+      renderAiWorkspace();
+    }
+
+    function executeOrder(prodId, qty) {
+      const p = state.products.find((x) => x.id === prodId);
+      if (!p || p.stock < qty || !state.session) {
+        showToast('الكمية المطلوبة غير متوفرة في المخزون.');
+        return false;
+      }
+      p.stock -= qty;
+      const unitPrice = Math.round(p.price * (1 - (p.discount || 0) / 100));
+      state.orders.unshift({
+        id: 'ord-' + Date.now(), productId: p.id, productName: p.name, qty,
+        total: unitPrice * qty, status: 'قيد المعالجة', customerId: state.session.id, customerEmail: state.session.email
+      });
+      persistAll();
+      renderMarket();
+      renderCustomerOrders();
+      showToast('تم تسجيل الطلب وخصم المخزون بنجاح.');
+      return true;
+    }
+
+    function wireDelegatedEvents() {
+      document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+        if (target.id === 'auth-modal') { closeAuthModal(); return; }
+        if (target.id === 'guide-drawer') { byId('guide-drawer')?.classList.add('hidden'); return; }
+        if (target.id === 'product-modal') { byId('product-modal')?.classList.add('hidden'); return; }
+
+        const starBtn = target.closest('#star-picker button[data-star]');
+        if (starBtn) { updateStarPickerUI(Number(starBtn.dataset.star)); return; }
+
+        const tabBtn = target.closest('#auth-tabs-bar [data-auth-tab]');
+        if (tabBtn) { switchAuthTab(tabBtn.dataset.authTab); return; }
+
+        const actionEl = target.closest('[data-action]');
+        if (!actionEl) return;
+        const action = actionEl.dataset.action;
+
+        switch (action) {
+          case 'open-auth': openAuthModal(actionEl.dataset.role || 'customer'); break;
+          case 'close-auth': closeAuthModal(); break;
+          case 'open-guide': byId('guide-drawer')?.classList.remove('hidden'); break;
+          case 'close-guide': byId('guide-drawer')?.classList.add('hidden'); break;
+          case 'logout':
+            state.session = null;
+            persistAll();
+            byId('app-shell')?.classList.add('hidden');
+            byId('auth-screen')?.classList.remove('hidden');
+            showToast('تم تسجيل الخروج.');
+            break;
+          case 'switch-view': switchView(actionEl.dataset.view); break;
+          case 'pick-trader-image': byId('prod-image-file')?.click(); break;
+          case 'clear-trader-image': setTraderImagePreview('', '', ''); break;
+          case 'cancel-edit': resetTraderForm(); break;
+          case 'edit-product': {
+            const p = state.products.find((x) => x.id === actionEl.dataset.prodId);
+            if (!p) return;
+            byId('prod-id').value = p.id;
+            byId('prod-name').value = p.name;
+            byId('prod-price').value = p.price;
+            byId('prod-discount').value = p.discount || 0;
+            byId('prod-stock').value = p.stock;
+            byId('prod-phone').value = p.phone || '';
+            byId('prod-category').value = p.category;
+            byId('prod-sci').value = p.sci || '';
+            byId('prod-location').value = p.location || '';
+            byId('prod-desc').value = p.desc || '';
+            setTraderImagePreview(p.image || '', `${p.name}.jpg`, 'الصورة الحالية');
+            byId('trader-form-title').textContent = 'تعديل السلعة';
+            byId('trader-cancel-edit').classList.remove('hidden');
+            break;
+          }
+          case 'delete-product':
+            state.products = state.products.filter((x) => x.id !== actionEl.dataset.prodId);
+            persistAll(); renderTraderPortal(); showToast('تم حذف السلعة.'); break;
+          case 'open-product': openProductModal(actionEl.dataset.prodId); break;
+          case 'close-product-modal': byId('product-modal')?.classList.add('hidden'); break;
+          case 'confirm-order': {
+            const qty = Math.max(1, parseInt(byId('modal-qty')?.value || '1', 10));
+            if (executeOrder(state.activeModalProdId, qty)) byId('product-modal')?.classList.add('hidden');
+            break;
+          }
+          case 'quick-buy': executeOrder(actionEl.dataset.prodId, 1); break;
+          case 'jump-market': state.highlightedProdId = actionEl.dataset.prodId; switchView('market'); break;
+          case 'ai-new-chat':
+            state.aiSessions.unshift({ id: 'ai-' + Date.now(), title: 'محادثة جديدة', messages: [{ id: 'm-' + Date.now(), role: 'assistant', content: 'محادثة جديدة جاهزة.', time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' }) }] });
+            state.activeAiId = state.aiSessions[0].id;
+            persistAll(); renderAiWorkspace(); break;
+          case 'select-ai-session': state.activeAiId = actionEl.dataset.sessId; renderAiWorkspace(); break;
+          case 'delete-ai-session':
+            e.stopPropagation();
+            state.aiSessions = state.aiSessions.filter((s) => s.id !== actionEl.dataset.sessId);
+            state.activeAiId = state.aiSessions[0]?.id || null;
+            ensureAiSession(); persistAll(); renderAiWorkspace(); break;
+          case 'ai-guess': sendAiPrompt('تخمين العشبة', null); break;
+          case 'ai-attach': byId('ai-file-input')?.click(); break;
+          case 'ai-clear-img': state.pendingAiImage = null; byId('ai-file-input').value = ''; byId('ai-img-preview').classList.add('hidden'); break;
+        }
+      });
+
+      document.addEventListener('change', async (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+        if (target.id === 'market-category' || target.id === 'market-sort') { renderMarket(); return; }
+        if (target.matches('[data-order-status]')) {
+          const ord = state.orders.find((x) => x.id === target.dataset.orderStatus);
+          if (ord) { ord.status = target.value; persistAll(); showToast('تم تحديث حالة الطلب.'); }
+          return;
+        }
+        if (target.id === 'prod-image-file') {
+          const file = target.files?.[0];
+          if (!file || !file.type.startsWith('image/')) { showToast('يرجى اختيار صورة صالحة.'); return; }
+          try {
+            const compressed = await compressImageFileToJpeg(file);
+            setTraderImagePreview(compressed.dataUrl, file.name, `${compressed.width}×${compressed.height} • JPEG`);
+            showToast('تم استيراد الصورة وضغطها.');
+          } catch {
+            showToast('تعذّر معالجة الصورة.');
+          }
+        }
+        if (target.id === 'ai-file-input') {
+          const file = target.files?.[0];
+          if (!file) return;
+          try {
+            const compressed = await compressImageFileToJpeg(file, 800, 0.72);
+            state.pendingAiImage = { dataUrl: compressed.dataUrl, base64: compressed.dataUrl.split(',')[1] || '', mimeType: 'image/jpeg', name: file.name };
+            byId('ai-img-thumb').src = compressed.dataUrl;
+            byId('ai-img-name').textContent = file.name;
+            byId('ai-img-preview').classList.remove('hidden');
+          } catch {
+            showToast('تعذّر تحميل الصورة.');
+          }
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target instanceof Element && e.target.id === 'market-search') renderMarket();
+      });
+
+      byId('form-register')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = byId('reg-email').value.trim().toLowerCase();
+        const password = byId('reg-password').value;
+        const isTrader = state.selectedRole === 'trader';
+        const firstName = isTrader ? byId('reg-first-name').value.trim() : '';
+        const lastName = isTrader ? byId('reg-last-name').value.trim() : '';
+        if (isTrader && (!firstName || !lastName)) { byId('auth-message').textContent = 'الاسم واللقب مطلوبان للتاجر.'; return; }
+        if (state.users.some((u) => u.email === email && u.role === state.selectedRole)) { byId('auth-message').textContent = 'هذا الإيميل مسجل مسبقاً.'; return; }
+        const user = { id: 'u-' + Date.now(), role: state.selectedRole, email, password, firstName, lastName, name: isTrader ? `${firstName} ${lastName}` : email.split('@')[0] };
+        state.users.push(user);
+        state.session = { id: user.id, role: user.role, email: user.email, name: user.name };
+        persistAll(); enterApp();
+      });
+
+      byId('form-login')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = byId('login-email').value.trim().toLowerCase();
+        const password = byId('login-password').value;
+        const found = state.users.find((u) => u.email === email && u.password === password && u.role === state.selectedRole);
+        if (!found) { byId('auth-message').textContent = 'بيانات الدخول غير صحيحة.'; return; }
+        state.session = { id: found.id, role: found.role, email: found.email, name: found.name };
+        persistAll(); enterApp();
+      });
+
+      byId('form-reset')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = byId('reset-email').value.trim().toLowerCase();
+        const newPass = byId('reset-password').value;
+        const found = state.users.find((u) => u.email === email && u.role === state.selectedRole);
+        if (!found) { byId('auth-message').textContent = 'لم يتم العثور على حساب بهذا الإيميل.'; return; }
+        found.password = newPass;
+        persistAll();
+        byId('auth-message').textContent = 'تم تحديث كلمة السر بنجاح.';
+        switchAuthTab('login');
+      });
+
+      byId('trader-product-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = byId('prod-id').value;
+        const phone = byId('prod-phone').value.trim();
+        const existing = id ? state.products.find((x) => x.id === id) : null;
+        const finalImage = state.pendingTraderImageDataUrl || (existing ? existing.image : '');
+        if (!finalImage) { showToast('صورة السلعة إجبارية من الهاتف.'); return; }
+        if (!phone) { showToast('رقم الهاتف إجباري.'); return; }
+        const payload = {
+          name: byId('prod-name').value.trim(),
+          image: finalImage,
+          price: parseInt(byId('prod-price').value, 10),
+          discount: parseInt(byId('prod-discount').value || '0', 10),
+          stock: parseInt(byId('prod-stock').value, 10),
+          phone,
+          category: byId('prod-category').value,
+          sci: byId('prod-sci').value.trim(),
+          location: byId('prod-location').value.trim(),
+          desc: byId('prod-desc').value.trim(),
+          traderId: state.session?.id || 'trader',
+          traderName: state.session?.name || 'تاجر'
+        };
+        if (existing) Object.assign(existing, payload);
+        else state.products.unshift({ id: 'p-' + Date.now(), ...payload, reviews: [], createdAt: Date.now() });
+        persistAll(); resetTraderForm(); renderTraderPortal(); showToast('تم حفظ السلعة وتحديث السوق.');
+      });
+
+      byId('review-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p = state.products.find((x) => x.id === state.activeModalProdId);
+        if (!p || !state.session) return;
+        p.reviews = p.reviews || [];
+        p.reviews.unshift({ rating: state.selectedRating, comment: byId('review-comment').value.trim(), author: state.session.name || state.session.email });
+        byId('review-comment').value = '';
+        persistAll(); renderModalReviews(p); renderMarket(); showToast('تمت إضافة تقييمك.');
+      });
+
+      byId('ai-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = (byId('ai-input')?.value || '').trim();
+        const img = state.pendingAiImage;
+        if (!text && !img) return;
+        await sendAiPrompt(text, img);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        injectLogos();
+        loadState();
+        seedDemoMarketplace();
+        wireDelegatedEvents();
+        if (state.session) enterApp();
+        // Keep the launch screen visible briefly, then reveal the app.
+        window.setTimeout(() => byId('aushbaty-splash')?.classList.add('splash-hide'), 2600);
+      } catch (err) {
+        showToast('حدث خطأ أثناء تهيئة التطبيق.');
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
